@@ -1,0 +1,240 @@
+
+    <!DOCTYPE html>
+    <html>
+      <head>
+        <meta charset="UTF-8"/>
+        <title>Kepler.gl embedded map</title>
+
+        <!--Uber Font-->
+        <link rel="stylesheet" href="https://d1a3f4spazzrp4.cloudfront.net/kepler.gl/uber-fonts/4.0.0/superfine.css">
+
+        <!--Kepler css-->
+        <link href="https://unpkg.com/kepler.gl@3.1.10/umd/keplergl.min.css" rel="stylesheet">
+
+        <!--MapBox css-->
+        <link href="https://api.tiles.mapbox.com/mapbox-gl-js/v1.1.1/mapbox-gl.css" rel="stylesheet">
+        <link href="https://unpkg.com/maplibre-gl@^3/dist/maplibre-gl.css" rel="stylesheet">
+
+        <!-— facebook open graph tags -->
+        <meta property="og:url" content="http://kepler.gl/" />
+        <meta property="og:title" content="Large-scale WebGL-powered Geospatial Data Visualization Tool" />
+        <meta property="og:description" content="Kepler.gl is a powerful web-based geospatial data analysis tool. Built on a high performance rendering engine and designed for large-scale data sets." />
+        <meta property="og:site_name" content="kepler.gl" />
+        <meta property="og:image" content="https://d1a3f4spazzrp4.cloudfront.net/kepler.gl/kepler.gl-meta-tag.png" />
+        <meta property="og:image:type" content="image/png" />
+        <meta property="og:image:width" content="800" />
+        <meta property="og:image:height" content="800" />
+
+        <!-— twitter card tags -->
+        <meta name="twitter:card" content="summary_large_image">
+        <meta name="twitter:site" content="@openjsf">
+        <meta name="twitter:creator" content="@openjsf">
+        <meta name="twitter:title" content="Large-scale WebGL-powered Geospatial Data Visualization Tool">
+        <meta name="twitter:description" content="Kepler.gl is a powerful web-based geospatial data analysis tool. Built on a high performance rendering engine and designed for large-scale data sets.">
+        <meta name="twitter:image" content="https://d1a3f4spazzrp4.cloudfront.net/kepler.gl/kepler.gl-meta-tag.png" />
+
+        <!-- Load React/Redux -->
+        <script src="https://unpkg.com/react@18.3.1/umd/react.production.min.js" crossorigin></script>
+        <script src="https://unpkg.com/react-dom@18.3.1/umd/react-dom.production.min.js" crossorigin></script>
+        <script src="https://unpkg.com/redux@4.2.1/dist/redux.js" crossorigin></script>
+        <script src="https://unpkg.com/react-redux@8.1.2/dist/react-redux.min.js" crossorigin></script>
+        <script src="https://unpkg.com/styled-components@6.1.8/dist/styled-components.min.js" crossorigin></script>
+
+        <!-- Load Kepler.gl -->
+        <script src="https://unpkg.com/kepler.gl@3.1.10/umd/keplergl.min.js" crossorigin></script>
+
+        <style type="text/css">
+          body {margin: 0; padding: 0; overflow: hidden;}
+        </style>
+
+        <!--MapBox token-->
+        <script>
+          /**
+           * Provide your MapBox Token
+           **/
+          const MAPBOX_TOKEN = 'pk.eyJ1IjoiaWdvcnVuZm9sZGVkIiwiYSI6ImNrYjdsaW5wYzAydzIyeXFyOHRvNXBnYXMifQ.CZp0OipupWKfMViaFviS8A';
+          const WARNING_MESSAGE = 'Please Provide a Mapbox Token in order to use Kepler.gl. Edit this file and fill out MAPBOX_TOKEN with your access key';
+        </script>
+
+        <!-- GA: Delete this as you wish, However to pat ourselves on the back, we only track anonymous pageview to understand how many people are using kepler.gl. -->
+        <script>
+          (function(i,s,o,g,r,a,m){i['GoogleAnalyticsObject']=r;i[r]=i[r]||function(){
+          (i[r].q=i[r].q||[]).push(arguments)},i[r].l=1*new Date();a=s.createElement(o),
+          m=s.getElementsByTagName(o)[0];a.async=1;a.src=g;m.parentNode.insertBefore(a,m)
+          })(window,document,'script','https://www.google-analytics.com/analytics.js','ga');
+          ga('create', 'UA-64694404-19', {
+            'storage': 'none',
+            'clientId': localStorage.getItem('ga:clientId')
+          });
+          ga(function(tracker) {
+              localStorage.setItem('ga:clientId', tracker.get('clientId'));
+          });
+          ga('set', 'checkProtocolTask', null); // Disable file protocol checking.
+          ga('set', 'checkStorageTask', null); // Disable cookie storage checking.
+          ga('set', 'historyImportTask', null); // Disable history checking (requires reading from cookies).
+          ga('set', 'page', 'keplergl-html');
+          ga('send', 'pageview');
+        </script>
+      </head>
+      <body>
+        <!-- We will put our React component inside this div. -->
+        <div id="app">
+          <!-- Kepler.gl map will be placed here-->
+        </div>
+
+        <!-- Load our React component. -->
+        <script>
+          /* Validate Mapbox Token */
+          if ((MAPBOX_TOKEN || '') === '' || MAPBOX_TOKEN === 'PROVIDE_MAPBOX_TOKEN') {
+            alert(WARNING_MESSAGE);
+          }
+
+          /** STORE **/
+          const reducers = (function createReducers(redux, keplerGl) {
+            return redux.combineReducers({
+              // mount keplerGl reducer
+              keplerGl: keplerGl.keplerGlReducer.initialState({
+                uiState: {
+                  readOnly: true,
+                  currentModal: null
+                }
+              })
+            });
+          }(Redux, KeplerGl));
+
+          const middleWares = (function createMiddlewares(keplerGl) {
+            return keplerGl.enhanceReduxMiddleware([
+              // Add other middlewares here
+            ]);
+          }(KeplerGl));
+
+          const enhancers = (function craeteEnhancers(redux, middles) {
+            return redux.applyMiddleware(...middles);
+          }(Redux, middleWares));
+
+          const store = (function createStore(redux, enhancers) {
+            const initialState = {};
+
+            return redux.createStore(
+              reducers,
+              initialState,
+              redux.compose(enhancers)
+            );
+          }(Redux, enhancers));
+          /** END STORE **/
+
+          /** COMPONENTS **/
+          var KeplerElement = (function makeKeplerElement(react, keplerGl, mapboxToken) {
+            var LogoSvg = function LogoSvg() {
+              return react.createElement(
+                "div",
+                { className: "logo-container", style: {position: 'fixed', zIndex: 10000, padding: '4px'} },
+                  react.createElement(
+                    "svg",
+                    {
+                      className: "kepler_gl__logo",
+                      width: "107px",
+                      height: "21px",
+                      viewBox: "0 0 124 24"
+                    },
+                    react.createElement(
+                      "g",
+                      { transform: "translate(13.500000, 13.500000) rotate(45.000000) translate(-13.500000, -13.500000) translate(4.000000, 4.000000)" },
+                      react.createElement("rect", { x: "0", y: "6", transform: "matrix(2.535181e-06 1 -1 2.535181e-06 18.1107 6.0369)", fill: "#535C6C", width: "12.1", height: "12.1" }),
+                      react.createElement("rect", { x: "6", y: "0", transform: "matrix(2.535182e-06 1 -1 2.535182e-06 18.1107 -6.0369)", fill:"#1FBAD6", width: "12.1", height: "12.1" })
+                    ),
+                    react.createElement(
+                      "g",
+                      {},
+                      react.createElement("path", { fill:"#1FBAD6", d: "M39,8.7h2.2l-2.8,4.2l2.9,5.1H39l-2.4-4.2h-1.3V18h-2V5l2-0.1v7.3h1.3L39,8.7z" }),
+                      react.createElement("path", { fill:"#1FBAD6", d: "M42.4,13.3c0-1.5,0.4-2.7,1.1-3.5s1.8-1.2,3.1-1.2c1.3,0,2.2,0.4,2.8,1.1c0.6,0.7,0.9,1.8,0.9,3.3 c0,0.4,0,0.8,0,1.1h-5.8c0,1.6,0.8,2.4,2.4,2.4c1,0,2-0.2,2.9-0.6l0.2,1.7c-0.4,0.2-0.9,0.4-1.4,0.5s-1.1,0.2-1.7,0.2 c-1.5,0-2.6-0.4-3.3-1.2C42.8,16.1,42.4,14.9,42.4,13.3z M46.6,10.1c-0.7,0-1.2,0.2-1.5,0.5c-0.4,0.4-0.6,0.9-0.6,1.7h4 c0-0.8-0.2-1.4-0.5-1.7S47.2,10.1,46.6,10.1z" }),
+                      react.createElement("path", { fill:"#1FBAD6", d: "M57.1,18.2c-1,0-1.8-0.3-2.3-0.9l0,0l0,1.3v2.5h-2V8.7h1.5l0.3,0.9h0c0.3-0.3,0.7-0.6,1.2-0.7 c0.4-0.2,0.9-0.3,1.4-0.3c1.2,0,2.1,0.4,2.7,1.1c0.6,0.7,0.9,2,0.9,3.7c0,1.6-0.3,2.8-1,3.7C59.2,17.8,58.3,18.2,57.1,18.2z M56.7,10.3c-0.4,0-0.8,0.1-1.1,0.2c-0.3,0.2-0.6,0.4-0.8,0.7v4.3c0.2,0.3,0.4,0.5,0.7,0.7c0.3,0.2,0.7,0.3,1.1,0.3 c0.7,0,1.2-0.2,1.6-0.7c0.4-0.5,0.5-1.3,0.5-2.5c0-0.8-0.1-1.4-0.2-1.8s-0.4-0.7-0.7-0.9C57.6,10.4,57.2,10.3,56.7,10.3z" }),
+                      react.createElement("path", { fill:"#1FBAD6", d: "M63.2,16V5l2-0.1v10.8c0,0.3,0.1,0.5,0.2,0.6c0.1,0.1,0.3,0.2,0.6,0.2c0.3,0,0.6,0,0.9-0.1V18 c-0.4,0.1-1,0.2-1.6,0.2c-0.8,0-1.3-0.2-1.7-0.5S63.2,16.8,63.2,16z" }),
+                      react.createElement("path", { fill:"#1FBAD6", d: "M68.2,13.3c0-1.5,0.4-2.7,1.1-3.5c0.7-0.8,1.8-1.2,3.1-1.2c1.3,0,2.2,0.4,2.8,1.1c0.6,0.7,0.9,1.8,0.9,3.3 c0,0.4,0,0.8,0,1.1h-5.8c0,1.6,0.8,2.4,2.4,2.4c1,0,2-0.2,2.9-0.6l0.2,1.7c-0.4,0.2-0.9,0.4-1.4,0.5s-1.1,0.2-1.7,0.2 c-1.5,0-2.6-0.4-3.3-1.2C68.6,16.1,68.2,14.9,68.2,13.3z M72.4,10.1c-0.7,0-1.2,0.2-1.5,0.5c-0.4,0.4-0.6,0.9-0.6,1.7h4 c0-0.8-0.2-1.4-0.5-1.7S73,10.1,72.4,10.1z" }),
+                      react.createElement("path", { fill:"#1FBAD6", d: "M80.2,8.7l0.1,1.7h0c0.3-0.6,0.7-1.1,1.1-1.4c0.4-0.3,1-0.5,1.6-0.5c0.4,0,0.7,0,1,0.1l-0.1,2 c-0.3-0.1-0.7-0.2-1-0.2c-0.7,0-1.3,0.3-1.7,0.8c-0.4,0.5-0.7,1.2-0.7,2.1V18h-2V8.7H80.2z" }),
+                      react.createElement("path", { fill:"#1FBAD6", d: "M83.8,17c0-0.8,0.4-1.2,1.2-1.2c0.8,0,1.2,0.4,1.2,1.2c0,0.8-0.4,1.1-1.2,1.1C84.2,18.2,83.8,17.8,83.8,17z" }),
+                      react.createElement("path", { fill:"#1FBAD6", d: "M88.5,18.7c0-0.8,0.4-1.4,1.2-1.8c-0.6-0.3-0.9-0.8-0.9-1.5c0-0.7,0.4-1.2,1.1-1.6c-0.3-0.3-0.6-0.6-0.7-0.9 c-0.2-0.4-0.2-0.8-0.2-1.3c0-1,0.3-1.8,0.9-2.3c0.6-0.5,1.6-0.8,2.8-0.8c0.5,0,1,0,1.4,0.1c0.4,0.1,0.8,0.2,1.1,0.4l2.4-0.2v1.5 h-1.5c0.2,0.4,0.2,0.8,0.2,1.3c0,1-0.3,1.7-0.9,2.2s-1.5,0.8-2.7,0.8c-0.7,0-1.2-0.1-1.6-0.2c-0.1,0.1-0.2,0.2-0.3,0.3 c-0.1,0.1-0.1,0.2-0.1,0.4c0,0.2,0.1,0.3,0.2,0.4c0.1,0.1,0.3,0.2,0.6,0.2l2.7,0.2c1,0.1,1.7,0.3,2.2,0.6c0.5,0.3,0.8,0.9,0.8,1.7 c0,0.6-0.2,1.1-0.5,1.5c-0.4,0.4-0.9,0.8-1.5,1c-0.7,0.2-1.5,0.4-2.4,0.4c-1.3,0-2.3-0.2-3-0.6C88.8,20.1,88.5,19.5,88.5,18.7z M95.1,18.4c0-0.3-0.1-0.5-0.3-0.7s-0.6-0.2-1.1-0.3l-2.7-0.3c-0.2,0.1-0.4,0.3-0.5,0.5c-0.1,0.2-0.2,0.4-0.2,0.6 c0,0.4,0.2,0.8,0.5,1c0.4,0.2,1,0.3,1.8,0.3C94.2,19.5,95.1,19.2,95.1,18.4z M94.3,11.5c0-0.6-0.1-1-0.4-1.2 c-0.3-0.2-0.7-0.3-1.3-0.3c-0.7,0-1.1,0.1-1.4,0.3c-0.3,0.2-0.4,0.6-0.4,1.2s0.1,1,0.4,1.2c0.3,0.2,0.7,0.3,1.4,0.3 c0.6,0,1.1-0.1,1.3-0.4S94.3,12,94.3,11.5z" }),
+                      react.createElement("path", { fill:"#1FBAD6", d: "M99.4,16V5l2-0.1v10.8c0,0.3,0.1,0.5,0.2,0.6c0.1,0.1,0.3,0.2,0.6,0.2c0.3,0,0.6,0,0.9-0.1V18 c-0.4,0.1-1,0.2-1.6,0.2c-0.8,0-1.3-0.2-1.7-0.5S99.4,16.8,99.4,16z" })
+                    )
+                  )
+                );
+              };
+
+            return function App() {
+              var rootElm = react.useRef(null);
+              var _useState = react.useState({
+                width: window.innerWidth,
+                height: window.innerHeight
+              });
+              var windowDimension = _useState[0];
+              var setDimension = _useState[1];
+              react.useEffect(function sideEffect(){
+                function handleResize() {
+                  setDimension({width: window.innerWidth, height: window.innerHeight});
+                };
+                window.addEventListener('resize', handleResize);
+                return function() {window.removeEventListener('resize', handleResize);};
+              }, []);
+              return react.createElement(
+                'div',
+                {style: {position: 'absolute', left: 0, width: '100vw', height: '100vh'}},
+                LogoSvg(),
+                react.createElement(keplerGl.KeplerGl, {
+                  mapboxApiAccessToken: mapboxToken,
+                  id: "map",
+                  width: windowDimension.width,
+                  height: windowDimension.height
+                })
+              )
+            }
+          }(React, KeplerGl, MAPBOX_TOKEN));
+
+          const app = (function createReactReduxProvider(react, reactRedux, KeplerElement) {
+            return react.createElement(
+              reactRedux.Provider,
+              {store},
+              react.createElement(KeplerElement, null)
+            )
+          }(React, ReactRedux, KeplerElement));
+          /** END COMPONENTS **/
+
+          /** Render **/
+          (function render(react, reactDOM, app) {
+            const container = document.getElementById('app');
+            const root = reactDOM.createRoot(container);
+            root.render(app);
+          }(React, ReactDOM, app));
+        </script>
+        <!-- The next script will show how to interact directly with Kepler map store -->
+        <script>
+          /**
+           * Customize map.
+           * In the following section you can use the store object to dispatch Kepler.gl actions
+           * to add new data and customize behavior
+           */
+          (function customize(keplerGl, store) {
+            const datasets = [{"version":"v1","data":{"id":"-5mpy93","label":"WSAT_Equal_Split_2015_2025_time.geojson","color":[0,92,255],"allData":[["Afghanistan",2025,"Afghanistan",null,29,true,"equal_split_per_year_remainder_to_first_alphabetically","2025-01-01T00:00:00.000Z","01010000009d2cb5de6fed50405caca8c134f84040"],["Burkina Faso",2025,"Burkina Faso",null,29,true,"equal_split_per_year_remainder_to_first_alphabetically","2025-01-01T00:00:00.000Z","0101000000b7990af148fcf8bf7a1d71c8067a2840"],["Gambia",2025,"Gambia",null,29,true,"equal_split_per_year_remainder_to_first_alphabetically","2025-01-01T00:00:00.000Z","0101000000a46dfc89ca9e2ec00c5a48c0e8e22a40"],["Honduras",2025,"Honduras",null,29,true,"equal_split_per_year_remainder_to_first_alphabetically","2025-01-01T00:00:00.000Z","01010000004aef1b5f7b8f55c02577d84466662e40"],["Italy",2025,"Italy",null,28,true,"equal_split_per_year_remainder_to_first_alphabetically","2025-01-01T00:00:00.000Z","010100000018cfa0a17f2229408109dcba9bef4440"],["Niger",2025,"Niger",null,28,true,"equal_split_per_year_remainder_to_first_alphabetically","2025-01-01T00:00:00.000Z","0101000000e9633e20d029204059de550f989b3140"],["Sudan",2025,"Sudan",null,28,true,"equal_split_per_year_remainder_to_first_alphabetically","2025-01-01T00:00:00.000Z","0101000000a86e2efeb6373e400e85cfd6c1b92940"],["Afghanistan",2024,"Afghanistan",null,32,true,"equal_split_per_year_remainder_to_first_alphabetically","2024-01-01T00:00:00.000Z","01010000009d2cb5de6fed50405caca8c134f84040"],["Barbados",2024,"Barbados",null,32,true,"equal_split_per_year_remainder_to_first_alphabetically","2024-01-01T00:00:00.000Z","0101000000f697dd9387c54dc088635ddc46632a40"],["Bolivia",2024,"Bolivia",null,32,true,"equal_split_per_year_remainder_to_first_alphabetically","2024-01-01T00:00:00.000Z","01010000009dd843fb58cb4fc0b8cd5488474a30c0"],["Dominican Republic",2024,"Dominican Republic","Dominican Rep",32,true,"equal_split_per_year_remainder_to_first_alphabetically","2024-01-01T00:00:00.000Z","0101000000596abddf688a51c069e55e6056bc3240"],["Ecuador",2024,"Ecuador",null,32,true,"equal_split_per_year_remainder_to_first_alphabetically","2024-01-01T00:00:00.000Z","0101000000f9f884ecbc8b53c0508e0244c14cfdbf"],["Egypt",2024,"Egypt",null,32,true,"equal_split_per_year_remainder_to_first_alphabetically","2024-01-01T00:00:00.000Z","0101000000fc1a498270cd3e407ba2ebc20fd23a40"],["El Salvador",2024,"El Salvador",null,32,true,"equal_split_per_year_remainder_to_first_alphabetically","2024-01-01T00:00:00.000Z","010100000081785dbf603956c091f2936a9f962b40"],["Ethiopia",2024,"Ethiopia",null,32,true,"equal_split_per_year_remainder_to_first_alphabetically","2024-01-01T00:00:00.000Z","0101000000fb5dd89aad3e44400ad7a3703d4a2240"],["Honduras",2024,"Honduras",null,32,true,"equal_split_per_year_remainder_to_first_alphabetically","2024-01-01T00:00:00.000Z","01010000004aef1b5f7b8f55c02577d84466662e40"],["Italy",2024,"Italy",null,32,true,"equal_split_per_year_remainder_to_first_alphabetically","2024-01-01T00:00:00.000Z","010100000018cfa0a17f2229408109dcba9bef4440"],["Kenya",2024,"Kenya",null,32,true,"equal_split_per_year_remainder_to_first_alphabetically","2024-01-01T00:00:00.000Z","01010000009c6ed921fef3424061191bbad91f98bf"],["Madagascar",2024,"Madagascar",null,31,true,"equal_split_per_year_remainder_to_first_alphabetically","2024-01-01T00:00:00.000Z","0101000000c2dceee53e6f4740ebc37aa356c432c0"],["Malawi",2024,"Malawi",null,31,true,"equal_split_per_year_remainder_to_first_alphabetically","2024-01-01T00:00:00.000Z","010100000094f6065f98264140eb387ea834822ac0"],["Nigeria",2024,"Nigeria",null,31,true,"equal_split_per_year_remainder_to_first_alphabetically","2024-01-01T00:00:00.000Z","0101000000637b2de8bd592140029cdec5fb292240"],["Panama",2024,"Panama",null,31,true,"equal_split_per_year_remainder_to_first_alphabetically","2024-01-01T00:00:00.000Z","01010000006494675e0e3254c01fbde13e72132140"],["Senegal",2024,"Senegal",null,31,true,"equal_split_per_year_remainder_to_first_alphabetically","2024-01-01T00:00:00.000Z","010100000004e8f7fd9be72cc0d2fe0758abfe2c40"],["Somalia",2024,"Somalia",null,31,true,"equal_split_per_year_remainder_to_first_alphabetically","2024-01-01T00:00:00.000Z","010100000011e15f048d194740f6798cf2cc9b1440"],["South Africa",2024,"South Africa",null,31,true,"equal_split_per_year_remainder_to_first_alphabetically","2024-01-01T00:00:00.000Z","0101000000c4cda96400f036405fb35c363a8f3ec0"],["Venezuela",2024,"Venezuela",null,31,true,"equal_split_per_year_remainder_to_first_alphabetically","2024-01-01T00:00:00.000Z","010100000016dee522bea550c052b81e85ebb11940"],["Ethiopia",2023,"Ethiopia",null,65,true,"equal_split_per_year_remainder_to_first_alphabetically","2023-01-01T00:00:00.000Z","0101000000fb5dd89aad3e44400ad7a3703d4a2240"],["Germany",2023,"Germany",null,65,true,"equal_split_per_year_remainder_to_first_alphabetically","2023-01-01T00:00:00.000Z","0101000000ba490c022be724403e7958a835954940"],["Haiti",2023,"Haiti",null,65,true,"equal_split_per_year_remainder_to_first_alphabetically","2023-01-01T00:00:00.000Z","010100000008556af6401252c0e44c13b69ff83240"],["Italy",2023,"Italy",null,65,true,"equal_split_per_year_remainder_to_first_alphabetically","2023-01-01T00:00:00.000Z","010100000018cfa0a17f2229408109dcba9bef4440"],["Laos",2023,"Laos",null,65,true,"equal_split_per_year_remainder_to_first_alphabetically","2023-01-01T00:00:00.000Z","010100000020d3da34b69f5940c18bbe8234db3340"],["Mozambique",2023,"Mozambique",null,65,true,"equal_split_per_year_remainder_to_first_alphabetically","2023-01-01T00:00:00.000Z","0101000000289a07b0c8c34140581ccefc6aaa32c0"],["Pakistan",2023,"Pakistan",null,64,true,"equal_split_per_year_remainder_to_first_alphabetically","2023-01-01T00:00:00.000Z","0101000000e3546b611656514084807c0915603e40"],["Somalia",2023,"Somalia",null,64,true,"equal_split_per_year_remainder_to_first_alphabetically","2023-01-01T00:00:00.000Z","010100000011e15f048d194740f6798cf2cc9b1440"],["Sudan",2023,"Sudan",null,64,true,"equal_split_per_year_remainder_to_first_alphabetically","2023-01-01T00:00:00.000Z","0101000000a86e2efeb6373e400e85cfd6c1b92940"],["Syria",2023,"Syria",null,64,true,"equal_split_per_year_remainder_to_first_alphabetically","2023-01-01T00:00:00.000Z","0101000000c49448a2977f434038f8c264aa664140"],["Venezuela",2023,"Venezuela",null,64,true,"equal_split_per_year_remainder_to_first_alphabetically","2023-01-01T00:00:00.000Z","010100000016dee522bea550c052b81e85ebb11940"],["Afghanistan",2022,"Afghanistan",null,63,true,"equal_split_per_year_remainder_to_first_alphabetically","2022-01-01T00:00:00.000Z","01010000009d2cb5de6fed50405caca8c134f84040"],["Bolivia",2022,"Bolivia",null,63,true,"equal_split_per_year_remainder_to_first_alphabetically","2022-01-01T00:00:00.000Z","01010000009dd843fb58cb4fc0b8cd5488474a30c0"],["Dominican Republic",2022,"Dominican Republic","Domenican Republic",63,true,"equal_split_per_year_remainder_to_first_alphabetically","2022-01-01T00:00:00.000Z","0101000000596abddf688a51c069e55e6056bc3240"],["Ecuador",2022,"Ecuador",null,63,true,"equal_split_per_year_remainder_to_first_alphabetically","2022-01-01T00:00:00.000Z","0101000000f9f884ecbc8b53c0508e0244c14cfdbf"],["Haiti",2022,"Haiti",null,63,true,"equal_split_per_year_remainder_to_first_alphabetically","2022-01-01T00:00:00.000Z","010100000008556af6401252c0e44c13b69ff83240"],["Iraq",2022,"Iraq",null,63,true,"equal_split_per_year_remainder_to_first_alphabetically","2022-01-01T00:00:00.000Z","0101000000cbbbea01f3d645407ae1ce85919c4040"],["Italy",2022,"Italy",null,62,true,"equal_split_per_year_remainder_to_first_alphabetically","2022-01-01T00:00:00.000Z","010100000018cfa0a17f2229408109dcba9bef4440"],["Peru",2022,"Peru",null,62,true,"equal_split_per_year_remainder_to_first_alphabetically","2022-01-01T00:00:00.000Z","0101000000041e1840f8c052c072a3c85a436122c0"],["South Sudan",2022,"South Sudan",null,62,true,"equal_split_per_year_remainder_to_first_alphabetically","2022-01-01T00:00:00.000Z","01010000006c97361c964e3f409c8bbfed09821b40"],["El Salvador",2021,"El Salvador",null,30,true,"equal_split_per_year_remainder_to_first_alphabetically","2021-01-01T00:00:00.000Z","010100000081785dbf603956c091f2936a9f962b40"],["Italy",2021,"Italy",null,30,true,"equal_split_per_year_remainder_to_first_alphabetically","2021-01-01T00:00:00.000Z","010100000018cfa0a17f2229408109dcba9bef4440"],["Italy",2020,"Italy","ITALY - UNSSC interagency 'security training for women' (virtual session)",45,true,"equal_split_per_year_remainder_to_first_alphabetically","2020-01-01T00:00:00.000Z","010100000018cfa0a17f2229408109dcba9bef4440"],["Nicaragua",2020,"Nicaragua",null,45,true,"equal_split_per_year_remainder_to_first_alphabetically","2020-01-01T00:00:00.000Z","010100000019726c3d434d55c0cade52ce17bb2940"],["South Sudan",2020,"South Sudan",null,45,true,"equal_split_per_year_remainder_to_first_alphabetically","2020-01-01T00:00:00.000Z","01010000006c97361c964e3f409c8bbfed09821b40"],["Afghanistan",2019,"Afghanistan",null,34,true,"equal_split_per_year_remainder_to_first_alphabetically","2019-01-01T00:00:00.000Z","01010000009d2cb5de6fed50405caca8c134f84040"],["Algeria",2019,"Algeria",null,34,true,"equal_split_per_year_remainder_to_first_alphabetically","2019-01-01T00:00:00.000Z","0101000000f37519fed38dfa3fd1cabdc0ac083c40"],["Burundi",2019,"Burundi",null,34,true,"equal_split_per_year_remainder_to_first_alphabetically","2019-01-01T00:00:00.000Z","010100000094c0e61c3ceb3d40d49cbcc804fc0ac0"],["Chad",2019,"Chad",null,34,true,"equal_split_per_year_remainder_to_first_alphabetically","2019-01-01T00:00:00.000Z","0101000000fbe6feea71bb324008e9297288e82e40"],["Egypt",2019,"Egypt",null,34,true,"equal_split_per_year_remainder_to_first_alphabetically","2019-01-01T00:00:00.000Z","0101000000fc1a498270cd3e407ba2ebc20fd23a40"],["El Salvador",2019,"El Salvador","ElSalvador",34,true,"equal_split_per_year_remainder_to_first_alphabetically","2019-01-01T00:00:00.000Z","010100000081785dbf603956c091f2936a9f962b40"],["Ethiopia",2019,"Ethiopia",null,33,true,"equal_split_per_year_remainder_to_first_alphabetically","2019-01-01T00:00:00.000Z","0101000000fb5dd89aad3e44400ad7a3703d4a2240"],["Guatemala",2019,"Guatemala",null,33,true,"equal_split_per_year_remainder_to_first_alphabetically","2019-01-01T00:00:00.000Z","01010000007e9065c1c48e56c095ba641c23912f40"],["Honduras",2019,"Honduras",null,33,true,"equal_split_per_year_remainder_to_first_alphabetically","2019-01-01T00:00:00.000Z","01010000004aef1b5f7b8f55c02577d84466662e40"],["Italy",2019,"Italy",null,33,true,"equal_split_per_year_remainder_to_first_alphabetically","2019-01-01T00:00:00.000Z","010100000018cfa0a17f2229408109dcba9bef4440"],["Lebanon",2019,"Lebanon",null,33,true,"equal_split_per_year_remainder_to_first_alphabetically","2019-01-01T00:00:00.000Z","01010000006a6ad95a5fee41402a1a6b7f67ed4040"],["Lesotho",2019,"Lesotho",null,33,true,"equal_split_per_year_remainder_to_first_alphabetically","2019-01-01T00:00:00.000Z","01010000007f15e0bbcd3b3c40d4f36e2c289c3dc0"],["Mali",2019,"Mali",null,33,true,"equal_split_per_year_remainder_to_first_alphabetically","2019-01-01T00:00:00.000Z","0101000000db183be125f80fc0be16f4de18923140"],["Panama",2019,"Panama",null,33,true,"equal_split_per_year_remainder_to_first_alphabetically","2019-01-01T00:00:00.000Z","01010000006494675e0e3254c01fbde13e72132140"],["Somalia",2019,"Somalia",null,33,true,"equal_split_per_year_remainder_to_first_alphabetically","2019-01-01T00:00:00.000Z","010100000011e15f048d194740f6798cf2cc9b1440"],["Syria",2019,"Syria",null,33,true,"equal_split_per_year_remainder_to_first_alphabetically","2019-01-01T00:00:00.000Z","0101000000c49448a2977f434038f8c264aa664140"],["Uganda",2019,"Uganda",null,33,true,"equal_split_per_year_remainder_to_first_alphabetically","2019-01-01T00:00:00.000Z","010100000057ec2fbb27254040f54718062cf9f53f"],["Chad",2018,"Chad",null,75,true,"equal_split_per_year_remainder_to_first_alphabetically","2018-01-01T00:00:00.000Z","0101000000fbe6feea71bb324008e9297288e82e40"],["Ethiopia",2018,"Ethiopia",null,75,true,"equal_split_per_year_remainder_to_first_alphabetically","2018-01-01T00:00:00.000Z","0101000000fb5dd89aad3e44400ad7a3703d4a2240"],["Myanmar",2018,"Myanmar",null,75,true,"equal_split_per_year_remainder_to_first_alphabetically","2018-01-01T00:00:00.000Z","0101000000b62bf4c132fd57404bb0389cf9e93540"],["Nigeria",2018,"Nigeria",null,75,true,"equal_split_per_year_remainder_to_first_alphabetically","2018-01-01T00:00:00.000Z","0101000000637b2de8bd592140029cdec5fb292240"],["Pakistan",2018,"Pakistan",null,75,true,"equal_split_per_year_remainder_to_first_alphabetically","2018-01-01T00:00:00.000Z","0101000000e3546b611656514084807c0915603e40"],["South Africa",2018,"South Africa",null,75,true,"equal_split_per_year_remainder_to_first_alphabetically","2018-01-01T00:00:00.000Z","0101000000c4cda96400f036405fb35c363a8f3ec0"],["South Sudan",2018,"South Sudan",null,75,true,"equal_split_per_year_remainder_to_first_alphabetically","2018-01-01T00:00:00.000Z","01010000006c97361c964e3f409c8bbfed09821b40"],["Syria",2018,"Syria",null,75,true,"equal_split_per_year_remainder_to_first_alphabetically","2018-01-01T00:00:00.000Z","0101000000c49448a2977f434038f8c264aa664140"],["Afghanistan",2017,"Afghanistan",null,37,true,"equal_split_per_year_remainder_to_first_alphabetically","2017-01-01T00:00:00.000Z","01010000009d2cb5de6fed50405caca8c134f84040"],["Bangladesh",2017,"Bangladesh",null,37,true,"equal_split_per_year_remainder_to_first_alphabetically","2017-01-01T00:00:00.000Z","010100000026e4839ecd9656408fc2f5285caf3740"],["Central African Republic",2017,"Central African Republic","CAR",37,true,"equal_split_per_year_remainder_to_first_alphabetically","2017-01-01T00:00:00.000Z","0101000000666ce8667ff0344047e7fc14c7711a40"],["India",2017,"India",null,37,true,"equal_split_per_year_remainder_to_first_alphabetically","2017-01-01T00:00:00.000Z","010100000061545227a0bd53409ca223b9fc973440"],["Italy",2017,"Italy",null,36,true,"equal_split_per_year_remainder_to_first_alphabetically","2017-01-01T00:00:00.000Z","010100000018cfa0a17f2229408109dcba9bef4440"],["Côte d'Ivoire",2017,"Côte d'Ivoire","Ivory Coast",36,true,"equal_split_per_year_remainder_to_first_alphabetically","2017-01-01T00:00:00.000Z","0101000000c72e51bd353016c0295c8fc2f5281e40"],["Democratic Republic of the Congo",2016,"Democratic Republic of the Congo","DRC",26,true,"equal_split_per_year_remainder_to_first_alphabetically","2016-01-01T00:00:00.000Z","01010000000da7cccd37c23540266e15c4402710c0"],["Egypt",2016,"Egypt",null,26,true,"equal_split_per_year_remainder_to_first_alphabetically","2016-01-01T00:00:00.000Z","0101000000fc1a498270cd3e407ba2ebc20fd23a40"],["El Salvador",2016,"El Salvador",null,26,true,"equal_split_per_year_remainder_to_first_alphabetically","2016-01-01T00:00:00.000Z","010100000081785dbf603956c091f2936a9f962b40"],["Guatemala",2016,"Guatemala",null,26,true,"equal_split_per_year_remainder_to_first_alphabetically","2016-01-01T00:00:00.000Z","01010000007e9065c1c48e56c095ba641c23912f40"],["Italy",2016,"Italy",null,26,true,"equal_split_per_year_remainder_to_first_alphabetically","2016-01-01T00:00:00.000Z","010100000018cfa0a17f2229408109dcba9bef4440"],["Kenya",2016,"Kenya",null,26,true,"equal_split_per_year_remainder_to_first_alphabetically","2016-01-01T00:00:00.000Z","01010000009c6ed921fef3424061191bbad91f98bf"],["Nepal",2016,"Nepal",null,26,true,"equal_split_per_year_remainder_to_first_alphabetically","2016-01-01T00:00:00.000Z","0101000000501c40bfef075540bf982d5915653c40"],["Pakistan",2016,"Pakistan",null,26,true,"equal_split_per_year_remainder_to_first_alphabetically","2016-01-01T00:00:00.000Z","0101000000e3546b611656514084807c0915603e40"]],"fields":[{"name":"id","type":"string","format":"","analyzerType":"STRING","metadata":{}},{"name":"year","type":"integer","format":"","analyzerType":"INT","metadata":{}},{"name":"country","type":"string","format":"","analyzerType":"STRING","metadata":{}},{"name":"country_label","type":"string","format":"","analyzerType":"STRING","metadata":{}},{"name":"female_trained_est","type":"integer","format":"","analyzerType":"INT","metadata":{}},{"name":"estimate","type":"boolean","format":"","analyzerType":"BOOLEAN","metadata":{}},{"name":"estimation_method","type":"string","format":"","analyzerType":"STRING","metadata":{}},{"name":"time","type":"timestamp","format":"X","analyzerType":"TIME","metadata":{}},{"name":"_geojson","type":"geojson","format":"","analyzerType":"GEOMETRY"}],"type":"","metadata":{"id":"-5mpy93","format":"geojson","label":"WSAT_Equal_Split_2015_2025_time.geojson"},"disableDataOperation":false}}];
+            const config = {"version":"v1","config":{"visState":{"filters":[{"dataId":["-5mpy93"],"id":"37k8vb3k","name":["time"],"type":"timeRange","value":[1451606400000,1503747030529],"plotType":{"interval":"1-month","defaultTimeFormat":"L","type":"lineChart","aggregation":"sum","colorsByDataId":{"-5mpy93":"#005CFF","-7nkxcx":"#C06C84"}},"animationWindow":"incremental","yAxis":{"name":"year","type":"integer"},"view":"minified","speed":1.932,"syncTimelineMode":1,"enabled":true}],"layers":[{"id":"ev3y95h","type":"geojson","config":{"dataId":"-5mpy93","columnMode":"geojson","label":"WSAT 1O YEARS OF TRAINING","color":[30,150,190],"highlightColor":[252,242,26,255],"columns":{"geojson":"_geojson","lng":"country"},"isVisible":true,"visConfig":{"opacity":1,"strokeOpacity":0.8,"thickness":33.1,"strokeColor":[250,116,0],"colorRange":{"colors":["#FFFFE5","#FFF6C0","#FEE799","#FECE66","#FDAC3B","#F58720","#E1640E","#BF4804","#933304","#662506"],"name":"YlOrBr","type":"sequential","category":"ColorBrewer","colorLegends":{"#FFFFE5":"2016 to 2017","#FFF6C0":"2017 to 2018","#FEE799":"2018 to 2019","#FECE66":"2019 to 2020","#FDAC3B":"2020 to 2021","#F58720":"2021 to 2021","#E1640E":"2021 to 2022","#BF4804":"2022 to 2023","#933304":"2023 to 2024","#662506":"2024 to 2025"}},"strokeColorRange":{"name":"Global Warming","type":"sequential","category":"Uber","colors":["#4C0035","#880030","#B72F15","#D6610A","#EF9100","#FFC300"]},"radius":50,"sizeRange":[0,10],"radiusRange":[52.6,164.5],"heightRange":[0,500],"elevationScale":5,"stroked":false,"filled":true,"enable3d":false,"wireframe":false,"fixedHeight":false},"hidden":false,"textLabel":[{"field":null,"color":[255,255,255],"size":18,"offset":[0,0],"anchor":"start","alignment":"center","outlineWidth":0,"outlineColor":[255,0,0,255],"background":false,"backgroundColor":[0,0,200,255]}]},"visualChannels":{"colorField":{"name":"year","type":"integer"},"colorScale":"quantize","strokeColorField":{"name":"time","type":"timestamp"},"strokeColorScale":"quantile","sizeField":null,"sizeScale":"linear","heightField":null,"heightScale":"linear","radiusField":{"name":"year","type":"integer"},"radiusScale":"sqrt"}}],"effects":[{"id":"e_ipn75qj","type":"vibrance","isEnabled":true,"parameters":{"amount":0.271}},{"id":"e_44pyfu","type":"ink","isEnabled":true,"parameters":{"strength":0.25}},{"id":"e_tcnha6x","type":"hueSaturation","isEnabled":true,"parameters":{"hue":-0.143,"saturation":0.33}},{"id":"e_frwi9t6","type":"vignette","isEnabled":true,"parameters":{"radius":0,"amount":0.704}}],"interactionConfig":{"tooltip":{"fieldsToShow":{"-5mpy93":[{"name":"year","format":null},{"name":"country","format":null}]},"compareMode":true,"compareType":"absolute","enabled":true},"brush":{"size":0,"enabled":false},"geocoder":{"enabled":false},"coordinate":{"enabled":false}},"layerBlending":"normal","overlayBlending":"darken","splitMaps":[],"animationConfig":{"currentTime":null,"speed":1},"editor":{"features":[],"visible":true}},"mapState":{"bearing":0,"dragRotate":false,"latitude":11.637196396469507,"longitude":-22.095086542693984,"pitch":0,"zoom":2.73806559700206,"isSplit":false,"isViewportSynced":true,"isZoomLocked":false,"splitMapViewports":[]},"mapStyle":{"styleType":"voyager","topLayerGroups":{},"visibleLayerGroups":{"label":true,"road":true,"border":true,"building":true,"water":true,"land":true,"3d building":false},"threeDBuildingColor":[233.71862868880427,230.92517894351974,226.26942936804556],"backgroundColor":[14,14,14],"mapStyles":{}},"uiState":{"mapControls":{"mapLegend":{"active":true,"settings":{"position":{"x":333,"anchorX":"left","y":13.25,"anchorY":"top"},"contentHeight":406.64453125}}}}}};
+
+            const loadedData = keplerGl.KeplerGlSchema.load(
+              datasets,
+              config
+            );
+
+            // For some reason Kepler overwrites the config without extra wait time
+            window.setTimeout(() => {
+              store.dispatch(
+                keplerGl.addDataToMap({
+                  datasets: loadedData.datasets,
+                  config: loadedData.config,
+                  options: {
+                    centerMap: false,
+                  },
+                })
+              );
+            }, 500);
+          }(KeplerGl, store))
+        </script>
+      </body>
+    </html>
+  
